@@ -45,7 +45,7 @@ class expIpLoginService
     {
         // the checks below (the account's policies, the audit trail) ask eZUser::currentUser() themselves, which
         // is still anonymous at this point and would call this hook again: answer that inner call with "no"
-        if ( PHP_SAPI === 'cli' || self::$inside )
+        if ( !self::isWebRequest() || self::$inside )
             return false;
         self::$inside = true;
         try
@@ -113,7 +113,7 @@ class expIpLoginService
      */
     public static function handleRequiredLogin()
     {
-        if ( PHP_SAPI === 'cli' || self::$inside || expIpLoginGuard::siteAccessRefusal() !== '' || self::optedOut() )
+        if ( !self::isWebRequest() || self::$inside || expIpLoginGuard::siteAccessRefusal() !== '' || self::optedOut() )
             return false;
         $match = self::matchRequest();
         if ( !$match )
@@ -313,7 +313,7 @@ class expIpLoginService
      */
     public static function requestInput( $uri )
     {
-        if ( PHP_SAPI === 'cli' || !$uri instanceof eZURI )
+        if ( !self::isWebRequest() || !$uri instanceof eZURI )
             return;
         $module = (string)$uri->element( 0 );
         $view = (string)$uri->element( 1 );
@@ -493,18 +493,26 @@ class expIpLoginService
         return $path . ( $pairs ? '?' . implode( '&', $pairs ) : '' );
     }
 
+    /**
+     * Whether this is a web request. Not PHP_SAPI: a persistent PHP server (Velocity) serves web requests from the
+     * command line SAPI; a script run from the shell has no request method.
+     *
+     * @return bool
+     */
+    protected static function isWebRequest()
+    {
+        return isset( $_SERVER['REQUEST_METHOD'] ) && $_SERVER['REQUEST_METHOD'] !== '';
+    }
+
     /** Marks the answer as one visitor's own: never stored by a shared cache. */
     protected static function noStore()
     {
-        if ( !headers_sent() )
-            header( 'Cache-Control: no-store, private' );
+        header( 'Cache-Control: no-store, private' );
     }
 
     /** Sets a cookie for the whole site: HttpOnly, SameSite=Lax, Secure on HTTPS. */
     protected static function setCookie( $name, $value, $expires )
     {
-        if ( headers_sent() )
-            return;
         setcookie( $name, $value, array(
             'expires' => (int)$expires,
             'path' => '/',
