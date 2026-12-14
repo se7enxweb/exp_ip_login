@@ -50,7 +50,24 @@ cookie (`expiplogin_probe`); a browser comes back with it and is signed in, the 
 and the visitor reads as the institution. A client that keeps no cookies stays anonymous, and a sign-in whose
 session does not come back (a server without the extension answered, a cookie was dropped) is not tried again
 for that browser for a minute, so there is never a redirect loop. The extension's own pages (`/expiplogin/...`)
-are never signed in by the hook. Members who sign in with
+are never signed in by the hook.
+
+The decision is made in two places that give the same answer: the kernel's single sign-on hook, and the
+extension's `request/input` listener, which signs the visitor in and redirects to the same address. The listener
+covers persistent PHP servers (Velocity) and requests for which the kernel never asks the hook.
+
+Behind a reverse proxy on the same machine (nginx in front of a persistent PHP server, for example) the
+connection comes from `127.0.0.1`. Either set the kernel's `ClientIpByCustomHTTPHeader` and `TrustedProxies[]`,
+or let the extension read the header from that proxy only:
+
+```ini
+[ClientAddress]
+Source=own
+HeaderName=X-Forwarded-For
+TrustedProxies[]
+TrustedProxies[]=127.0.0.1
+TrustedProxies[]=::1
+``` Members who sign in with
 their own account replace the institution session as usual. "Sign out" keeps the visitor anonymous for
 `[AddressSignIn] OptOutSeconds` (8 hours); visiting `/expiplogin/enter` ends that early.
 

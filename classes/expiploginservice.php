@@ -50,7 +50,7 @@ class expIpLoginService
         self::$inside = true;
         try
         {
-            return self::decideSso();
+            return self::decideSso( false );
         }
         finally
         {
@@ -62,9 +62,10 @@ class expIpLoginService
     protected static $inside = false;
 
     /**
+     * @param bool $login true: sign in here (the request/input listener); false: the kernel's hook signs in
      * @return eZUser|false
      */
-    protected static function decideSso()
+    protected static function decideSso( $login )
     {
         $method = isset( $_SERVER['REQUEST_METHOD'] ) ? strtoupper( (string)$_SERVER['REQUEST_METHOD'] ) : '';
         // the kernel answers a sign-in with a redirect to the same URL: only safe for GET and HEAD
@@ -97,7 +98,7 @@ class expIpLoginService
         $last = isset( $_COOKIE[self::PROBE_COOKIE] ) ? (int)$_COOKIE[self::PROBE_COOKIE] : 0;
         if ( $last > 1 && time() - $last < self::RETRY_SECONDS )
             return false;
-        $user = self::signIn( $match['institution'], $match['method'], $match['detail'], false );
+        $user = self::signIn( $match['institution'], $match['method'], $match['detail'], $login );
         if ( $user )
             self::setCookie( self::PROBE_COOKIE, (string)time(), 0 );
         return $user;
@@ -329,6 +330,26 @@ class expIpLoginService
             eZHTTPTool::redirect( self::currentUrl( false ), array(), 302 );
             eZExecution::cleanExit();
         }
+        // the same decision as the single sign-on hook, made here as well: a persistent PHP server (Velocity) or a
+        // kernel that never asks the hook for this request still signs the visitor in
+        if ( $module !== 'expiplogin' && !self::$inside && self::sessionIsAnonymous() )
+        {
+            self::$inside = true;
+            try
+            {
+                $user = self::decideSso( true );
+            }
+            finally
+            {
+                self::$inside = false;
+            }
+            if ( $user )
+            {
+                self::noStore();
+                eZHTTPTool::redirect( self::currentUrl( false ), array(), 302 );
+                eZExecution::cleanExit();
+            }
+        }
         if ( $module === '' || $module === 'expiplogin' )
             return;
         foreach ( expIpLoginConfig::listOf( 'Session', 'BlockedViews' ) as $blocked )
@@ -345,6 +366,13 @@ class expIpLoginService
                 eZExecution::cleanExit();
             }
         }
+    }
+
+    /** @return bool whether the session (if any) belongs to the anonymous user */
+    protected static function sessionIsAnonymous()
+    {
+        $userID = eZSession::hasStarted() && eZSession::issetkey( 'eZUserLoggedInID', false ) ? (int)eZSession::get( 'eZUserLoggedInID' ) : 0;
+        return $userID === 0 || $userID === (int)eZUser::anonymousId();
     }
 
     /** @return bool whether the visitor signed out and asked to stay anonymous */
