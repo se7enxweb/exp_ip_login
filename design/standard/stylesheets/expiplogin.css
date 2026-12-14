@@ -1,0 +1,37 @@
+/* exp_ip_login: the few rules of its administration pages that the shared admin components (.a4-*) do not cover.
+   Only the design's tokens (--a4-*); loaded through design.ini [StylesheetSettings] BackendCSSFileList[]. */
+
+.expiplogin-ranges {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.expiplogin-ranges li + li { margin-top: var(--a4-space-1); }
+
+.expiplogin-table td { vertical-align: top; }
+
+.expiplogin-ranges-input,
+.expiplogin-secret {
+  font-family: var(--a4-mono);
+}
+
+.expiplogin-secret {
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.expiplogin-facts th[scope="row"] {
+  width: 14rem;
+  font-weight: var(--a4-weight-heading);
+  vertical-align: top;
+}
+
+.expiplogin-tester {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--a4-space-2);
+}
+.expiplogin-tester .a4-field { flex: 0 1 22rem; }

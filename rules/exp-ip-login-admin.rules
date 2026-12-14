@@ -1,0 +1,11 @@
+# exp_ip_login: the forms of its administration pages, for a site whose request-shield rules allow POST only at
+# listed paths (exponential.rules' EXP-POST, or "allow POST" lines of the site's own). Include it next to
+# exp-ip-login.rules; on a site without a POST allow list it is not needed (and would create one).
+#
+#   include     /path/to/the/installation/extension/exp_ip_login/rules/exp-ip-login-admin.rules
+#
+# expiplogin/list posts the address tester; expiplogin/edit posts the institution form (save, new secret,
+# remove). Both need the policy expiplogin/administrate and carry the form token.
+[EXPIPLOGIN-ADMIN-POST] allow POST **/expiplogin/list **/expiplogin/edit **/expiplogin/edit/**   # the institution forms
+expect POST /admin/expiplogin/edit/3      answered
+expect POST /admin/expiplogin/list        answered

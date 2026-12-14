@@ -1,0 +1,24 @@
+# exp_ip_login: institution sign-in behind request-shield (https://github.com/se7enxweb/exp_request_shield).
+#
+# Self-contained and safe in every shield setup: there is no "allow" line here (one "allow POST" creates a POST
+# allow list, and on a site that has none every other POST would answer 405). The admin pages post; a site whose
+# rules allow POST only at listed paths includes exp-ip-login-admin.rules as well.
+#
+# Include it in the site's main rule file, after "include exponential.rules" where the site has it, either from
+# the extension or as a copy next to the main file:
+#   include     /path/to/the/installation/extension/exp_ip_login/rules/exp-ip-login.rules
+#   include     exp-ip-login.rules
+#
+# - /expiplogin/enter is reached from an institution's portal (a page view of a browser): a budget per visitor
+#   before the kernel starts, on top of exp_ip_login's own failure limit ([RateLimit] FailureLimit).
+# - Its query values are declared (where "query strict" is on, it refuses any other), and so is the marker of
+#   the cookie round trip before a first sign-in by address, which can come with any page.
+[EXPIPLOGIN-PROBE-Q]  query expiplogin_probe /1/                                  # the cookie round trip (expIpLoginService::MARKER)
+expect GET /starter/?expiplogin_probe=1                         answered
+match regex (?i)/expiplogin/enter {
+  [EXPIPLOGIN-BUDGET] limit expiplogin 30/min                                    # portal links and sign-ins by address, per visitor
+  expect GET /expiplogin/enter?r=%2Farticles  times 30                        answered
+  expect GET /expiplogin/enter?r=%2Farticles  times 31                        429
+  [EXPIPLOGIN-Q]      query i /[a-z0-9][a-z0-9_-]{0,63}/   e /[0-9]{1,12}/   n /[A-Za-z0-9_-]{16,64}/   s /[0-9a-f]{64}/   r text
+  expect GET /expiplogin/enter?i=city-library&e=1900000000&n=abcdefghijklmnop&r=%2F&s=0000000000000000000000000000000000000000000000000000000000000000   answered
+}

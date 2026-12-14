@@ -1,0 +1,82 @@
+/* exp_ip_login: the public pages (expiplogin/enter, expiplogin/shared) and the banner include. Light and dark from
+   the custom properties below; a site design can set them to its own tokens. Loaded through design.ini
+   [StylesheetSettings] CSSFileList[]. */
+
+:root {
+  --expiplogin-ink: #1d2330;
+  --expiplogin-muted: #4b5563;
+  --expiplogin-surface: #f4f6fa;
+  --expiplogin-edge: #d4d9e2;
+  --expiplogin-accent: #1f5fbf;
+  --expiplogin-accent-ink: #ffffff;
+  --expiplogin-radius: 6px;
+  --expiplogin-space: 1rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --expiplogin-ink: #e6e9ef;
+    --expiplogin-muted: #b3bac6;
+    --expiplogin-surface: #1b2029;
+    --expiplogin-edge: #343b48;
+    --expiplogin-accent: #7aa7ff;
+    --expiplogin-accent-ink: #0d1320;
+  }
+}
+
+.expiplogin-notice {
+  max-width: 40rem;
+  margin: calc(var(--expiplogin-space) * 2) auto;
+  padding: calc(var(--expiplogin-space) * 1.5);
+  color: var(--expiplogin-ink);
+  background: var(--expiplogin-surface);
+  border: 1px solid var(--expiplogin-edge);
+  border-radius: var(--expiplogin-radius);
+}
+
+.expiplogin-notice-title {
+  margin: 0 0 calc(var(--expiplogin-space) * 0.75);
+  font-size: 1.4rem;
+  line-height: 1.3;
+}
+
+.expiplogin-notice p { margin: 0 0 var(--expiplogin-space); }
+
+.expiplogin-notice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--expiplogin-space);
+}
+
+.expiplogin-notice a { color: var(--expiplogin-accent); }
+
+.expiplogin-notice a.expiplogin-button,
+.expiplogin-button {
+  display: inline-block;
+  padding: 0.5rem 1rem;
+  color: var(--expiplogin-accent-ink);
+  background: var(--expiplogin-accent);
+  border-radius: var(--expiplogin-radius);
+  text-decoration: none;
+}
+
+.expiplogin-button:focus-visible,
+.expiplogin-banner a:focus-visible {
+  outline: 2px solid var(--expiplogin-accent);
+  outline-offset: 2px;
+}
+
+.expiplogin-banner {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem 1rem;
+  padding: 0.4rem var(--expiplogin-space);
+  color: var(--expiplogin-ink);
+  background: var(--expiplogin-surface);
+  border-bottom: 1px solid var(--expiplogin-edge);
+  font-size: 0.9rem;
+}
+
+.expiplogin-banner a { color: var(--expiplogin-accent); }
