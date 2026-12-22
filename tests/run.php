@@ -205,5 +205,58 @@ check( 'config: enabled', expIpLoginConfig::on( 'General', 'Enabled' ) );
 check( 'config: list without empty entries', expIpLoginConfig::listOf( 'SiteAccess', 'AllowedList' ) === array( 'site' ) );
 check( 'config: default', expIpLoginConfig::int( 'Registry', 'TTL', 300 ) === 300 );
 
+// ---- single-use links: the primary key decides a race ----------------------------------------------------------
+// A stand-in database with the primary key ( institution_id, nonce ). "race" makes the SELECT see nothing, as when
+// two requests with the same link both read before either inserts.
+class eZDBException extends Exception {}
+class eZDB
+{
+    const ERROR_HANDLING_STANDARD = 1;
+    const ERROR_HANDLING_EXCEPTIONS = 2;
+    public static $db;
+    public static function instance() { return self::$db; }
+}
+class testNonceDB
+{
+    public $rows = array();
+    public $race = false;
+    protected $errorHandling = eZDB::ERROR_HANDLING_STANDARD;
+    public function setErrorHandling( $mode ) { $this->errorHandling = $mode; }
+    public function mode() { return $this->errorHandling; }
+    public function escapeString( $s ) { return addslashes( $s ); }
+    public function begin() {}
+    public function commit() {}
+    public function arrayQuery( $sql )
+    {
+        preg_match( "/institution_id = (\d+) AND nonce = '([^']*)'/", $sql, $m );
+        return !$this->race && isset( $this->rows[$m[1] . '|' . $m[2]] ) ? array( array( 'nonce' => $m[2] ) ) : array();
+    }
+    public function query( $sql )
+    {
+        preg_match( "/VALUES \( (\d+), '([^']*)'/", $sql, $m );
+        $key = $m[1] . '|' . $m[2];
+        if ( isset( $this->rows[$key] ) )
+        {
+            if ( $this->errorHandling === eZDB::ERROR_HANDLING_EXCEPTIONS )
+                throw new eZDBException( 'Duplicate entry', 1062 );
+            return false;
+        }
+        $this->rows[$key] = true;
+        return true;
+    }
+}
+require_once $root . '/classes/expiploginservice.php';
+$useNonce = new ReflectionMethod( 'expIpLoginService', 'useNonce' );
+if ( PHP_VERSION_ID < 80100 )
+    $useNonce->setAccessible( true );
+eZDB::$db = new testNonceDB();
+check( 'nonce: first use', $useNonce->invoke( null, 7, 'abc', 1000 ) === true );
+check( 'nonce: replay refused', $useNonce->invoke( null, 7, 'abc', 1000 ) === false );
+check( 'nonce: same nonce, other institution', $useNonce->invoke( null, 8, 'abc', 1000 ) === true );
+eZDB::$db->race = true;
+check( 'nonce: parallel replay refused by the key', $useNonce->invoke( null, 7, 'abc', 1000 ) === false );
+check( 'nonce: error handling restored', eZDB::$db->mode() === eZDB::ERROR_HANDLING_STANDARD );
+check( 'nonce: new nonce during a race passes', $useNonce->invoke( null, 7, 'def', 1000 ) === true );
+
 echo ( $fail ? "FAIL: $fail of $count checks failed\n" : "PASS: all $count checks\n" );
 exit( $fail ? 1 : 0 );
