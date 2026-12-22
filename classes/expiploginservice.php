@@ -400,18 +400,57 @@ class expIpLoginService
     {
         $db = eZDB::instance();
         $escaped = $db->escapeString( (string)$nonce );
-        $db->begin();
+        // the common replay, answered without a failing statement in the log
         $rows = $db->arrayQuery( 'SELECT nonce FROM expiplogin_nonce WHERE institution_id = ' . (int)$institutionID
                                . " AND nonce = '$escaped'" );
         if ( $rows )
-        {
-            $db->commit();
             return false;
+
+        // The primary key ( institution_id, nonce ) decides: when two requests carry the same link at the same
+        // moment, both pass the SELECT above, but only one INSERT can add the row. The one whose INSERT fails
+        // used a nonce that is already spent and is refused. Run outside a transaction and with exceptions, so
+        // the duplicate key is an answer, not a fatal error that rolls back the request's other work.
+        $sql = 'INSERT INTO expiplogin_nonce ( institution_id, nonce, expires ) VALUES ( ' . (int)$institutionID
+             . ", '$escaped', " . ( (int)$expires + expIpLoginConfig::int( 'Referral', 'ClockSkew', 30 ) ) . ' )';
+        $previous = self::errorHandlingOf( $db );
+        $db->setErrorHandling( eZDB::ERROR_HANDLING_EXCEPTIONS );
+        try
+        {
+            // a driver that reports a failed statement by its result (SQLite) returns false
+            $inserted = $db->query( $sql ) !== false;
         }
-        $db->query( 'INSERT INTO expiplogin_nonce ( institution_id, nonce, expires ) VALUES ( ' . (int)$institutionID
-                  . ", '$escaped', " . ( (int)$expires + expIpLoginConfig::int( 'Referral', 'ClockSkew', 30 ) ) . ' )' );
-        $db->commit();
-        return true;
+        catch ( Exception $e )
+        {
+            $inserted = false;
+        }
+        finally
+        {
+            $db->setErrorHandling( $previous );
+        }
+        return $inserted;
+    }
+
+    /**
+     * The error handling mode of a database connection, to restore it after a statement run with exceptions.
+     *
+     * @param object $db eZDBInterface
+     * @return int eZDB::ERROR_HANDLING_*
+     */
+    protected static function errorHandlingOf( $db )
+    {
+        try
+        {
+            $property = new ReflectionProperty( $db, 'errorHandling' );
+            if ( PHP_VERSION_ID < 80100 )
+                $property->setAccessible( true );
+            $mode = (int)$property->getValue( $db );
+            if ( $mode === eZDB::ERROR_HANDLING_EXCEPTIONS || $mode === eZDB::ERROR_HANDLING_STANDARD )
+                return $mode;
+        }
+        catch ( ReflectionException $e )
+        {
+        }
+        return eZDB::ERROR_HANDLING_STANDARD;
     }
 
     /** A refused signed link: counted against the address and logged. @return array */
