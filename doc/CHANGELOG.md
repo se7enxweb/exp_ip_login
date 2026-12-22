@@ -1,5 +1,10 @@
 # Changelog of exp_ip_login
 
+## 1.0.1
+
+- Updated: a single-use signed link is decided by the nonce table's primary key, so the same link replayed in
+  parallel signs in only once (security fix).
+
 ## 1.0.0
 
 - Added: Institutions (a name, an identifier, an ordinary user account) whose members are signed in

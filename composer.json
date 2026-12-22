@@ -1,7 +1,7 @@
 {
     "name": "se7enxweb/exp_ip_login",
     "description": "Exponential institution sign-in: subscribers such as libraries, schools and companies sign up once, and their members are signed in automatically as the institution's account when they come from its IPv4/IPv6 ranges (proxies trusted only from a configured list) or follow an HMAC-signed, expiring, single-use link from its portal. Admin overview, audit log, rate limits; never on an admin siteaccess.",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "type": "exponential-extension",
     "keywords": [
         "Exponential",
